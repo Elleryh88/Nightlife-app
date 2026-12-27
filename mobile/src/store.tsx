@@ -16,7 +16,7 @@ type Store = {
   focus: Focus | null; setFocus(f: Focus | null): void;
   finishWelcome(name: string): Promise<void>; answerFriends(): void; goLive(s: Span): Promise<void>; stopLive(): Promise<void>;
   /** What I tapped at each venue. It clears when the report expires. */
-  mine: Map<string, Level>; canReport(venueId: string): boolean; report(venueId: string, level: Level): Promise<boolean>;
+  mine: Map<string, Level>; reportAnywhere: boolean; canReport(venueId: string): boolean; report(venueId: string, level: Level): Promise<boolean>;
   act(f: () => Promise<unknown>): Promise<boolean>; deleteAccount(): Promise<void>;
 };
 export type Focus = { kind: 'venue' | 'friend' | 'me'; id: string; move?: boolean };
@@ -30,15 +30,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [circle, setCircle] = useState<Circle>({ friends: [], requests: [], blocked: [] });
   const [live, setLive] = useState<MyLive>({ on: false, span: 'tonight', until: null, since: null }), [openOnly, setOpenOnly] = useState(false);
   const [types, setTypes] = useState<TypeId[]>([]), [region, setRegion] = useState<RegionId>('bne'), [focus, setFocus] = useState<Focus | null>(null);
-  const [promos, setPromos] = useState<Promo[]>([]), [all, setAll] = useState<Listing[]>([]), busy = useRef(false);
+  const [promos, setPromos] = useState<Promo[]>([]), [all, setAll] = useState<Listing[]>([]), busy = useRef(false), [reportAnywhere, setAnywhere] = useState(false);
   const [taps, setTaps] = useState<Record<string, { level: Level; at: number }>>({});
 
   const refresh = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
     try {
-      const [l, c, m, p, on] = await Promise.all([backend.levels(), backend.circle(), backend.myLive(), backend.promos(), backend.listings()]);
-      setPromos(p); setAll(on); setRaw(l); setCircle(c); setLive(m); setProblem(false);
+      const [l, c, m, p, on, any] = await Promise.all([backend.levels(), backend.circle(), backend.myLive(), backend.promos(), backend.listings(), backend.reportAnywhere()]);
+      setPromos(p); setAll(on); setAnywhere(any); setRaw(l); setCircle(c); setLive(m); setProblem(false);
       if (!m.on) await stopSharing();
       const ok = await locationAllowed();
       setLocated(ok);
@@ -86,7 +86,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // No location means no live levels, and an old level is treated as no level.
       levels: new Map(located ? raw.filter(l => now - l.updatedAt < STALE).map(l => [l.venueId, l]) : []),
       mine: new Map(Object.entries(taps).filter(([, r]) => now - r.at < STALE).map(([id, r]) => [id, r.level])),
-      canReport: id => { const v = venueById.get(id); return !!v && (backend.mode === 'demo' || (!!me && atVenue(me, v))); },
+      reportAnywhere,
+      canReport: id => { const v = venueById.get(id); return !!v && (reportAnywhere || (!!me && atVenue(me, v))); },
       async report(id, level) {
         try {
           await backend.report(id, level, me);
@@ -119,6 +120,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setTaps({}); setAsked(null); setName(null); setWelcomed(false);
       },
     };
-  }, [ready, name, welcomed, now, problem, located, me, circle, live, openOnly, types, region, focus, act, asked, raw, promos, all, taps]);
+  }, [ready, name, welcomed, now, problem, located, me, circle, live, openOnly, types, region, focus, act, asked, raw, promos, all, taps, reportAnywhere]);
   return <Ctx value={value}>{children}</Ctx>;
 }

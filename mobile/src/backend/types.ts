@@ -25,6 +25,8 @@ export interface Backend {
   me(): Promise<string | null>;
   signUp(name: string): Promise<void>;
   deleteAccount(): Promise<void>;
+  /** True only while testing. Otherwise a report has to come from the venue. */
+  reportAnywhere(): Promise<boolean>;
   levels(): Promise<LiveLevel[]>;
   promos(): Promise<Promo[]>;
   /** Tonight only: a night runs from 6 am to 6 am. */

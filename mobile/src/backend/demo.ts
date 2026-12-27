@@ -36,6 +36,7 @@ export function demoBackend(): Backend {
     me: async () => name,
     signUp: async n => { name = n; },
     deleteAccount: async () => { name = null; mine = []; live = { on: false, span: 'tonight', until: null, since: null }; circle = { friends: [], requests: [], blocked: [] }; },
+    reportAnywhere: async () => true,
     levels: async () => demoLevels(Date.now(), mine),
     // No real venue appears in a sample ad, because none has agreed to one.
     promos: async () => [
@@ -51,7 +52,6 @@ export function demoBackend(): Backend {
       ];
     },
     countMe: async () => {},
-    // The sample version takes a report from anywhere, so it can be tried at home.
     report: async (venueId, level) => { mine = [...mine.filter(r => r.venueId !== venueId), { venueId, level, at: Date.now(), by: 'me', from: 'customer' }]; },
     circle: async () => circle,
     myLive: async () => (live.until && live.until < Date.now() ? (live = { ...live, on: false }) : live),

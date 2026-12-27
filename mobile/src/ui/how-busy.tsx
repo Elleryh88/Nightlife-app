@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { backend, type Level } from '@/backend';
+import type { Level } from '@/backend';
 import { useStore } from '@/store';
 import { color, font, LEVELS } from '@/theme';
 import { Card, T } from './kit';
@@ -8,7 +8,7 @@ import { Card, T } from './kit';
 const CHOICES: Level[] = [1, 2, 3, 4];
 /** One tap says how busy a venue is. Tapping again changes the answer. */
 export function HowBusy({ venueId }: { venueId: string }) {
-  const { mine, canReport, report, levels } = useStore(), [sending, setSending] = useState<Level | null>(null), [failed, setFailed] = useState(false);
+  const { mine, canReport, reportAnywhere, report, levels } = useStore(), [sending, setSending] = useState<Level | null>(null), [failed, setFailed] = useState(false);
   const picked = sending ?? mine.get(venueId), shown = levels.get(venueId)?.level;
   if (!canReport(venueId)) return <Card><T as="bold">Are you here?</T><T as="small">Once you're at the venue, you can tell everyone how busy it is.</T></Card>;
   const tap = async (l: Level) => { setSending(l); setFailed(false); setFailed(!(await report(venueId, l))); setSending(null); };
@@ -32,7 +32,7 @@ export function HowBusy({ venueId }: { venueId: string }) {
         })}
       </View>
       <T as="small" accessibilityLiveRegion="polite">{note}</T>
-      {backend.mode === 'demo' && <T as="tiny">In this test version you can report from anywhere. The real one only accepts it from the venue.</T>}
+      {reportAnywhere && <T as="tiny">While we're testing you can report from anywhere. Later it only works at the venue.</T>}
     </Card>
   );
 }
