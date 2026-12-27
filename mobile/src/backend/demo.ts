@@ -1,27 +1,32 @@
 import { VENUES } from '@/data/venues';
+import { bestLevels, levelsFromReports } from '@/lib/reports';
 import { next6am } from '@/lib/time';
-import type { Backend, Circle, Friend, Level, Listing, LiveLevel, MyLive } from './types';
+import type { Backend, Circle, Friend, Level, Listing, LiveLevel, MyLive, Report } from './types';
 
 // Sample data, so the app can be tried before there is a database. Every crowd
 // level and every friend here is made up, and the app says so on screen.
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
 const BUSY: Record<string, Level> = { 'the-beat-megaclub': 4, 'the-wickham': 3, 'cloudland': 4, 'sportsman-hotel': 3, 'felons-brewing-co': 2 };
 
-export function demoLevels(now: number): LiveLevel[] {
-  return VENUES.flatMap(v => {
+export function demoLevels(now: number, mine: Report[] = []): LiveLevel[] {
+  const reports = [...mine];
+  const rest = VENUES.flatMap((v): LiveLevel[] => {
     const h = hash(v.id), fixed = BUSY[v.id];
     if (!fixed && h % 100 >= 48) return [];
     const roll = (h >>> 8) % 100;
     const level = fixed ?? ((roll < 34 ? 1 : roll < 64 ? 2 : roll < 87 ? 3 : 4) as Level);
-    return [{ venueId: v.id, level, trend: (((h >>> 16) % 3) - 1) as -1 | 0 | 1, updatedAt: now - (1 + ((h >>> 20) % 14)) * 60_000, source: fixed || h % 3 ? 'live' : 'estimate' }];
+    const updatedAt = now - (1 + ((h >>> 20) % 14)) * 60_000, kind = fixed ? 0 : h % 5;
+    if (kind < 3) { for (const by of ['a', 'b']) reports.push({ venueId: v.id, level, at: updatedAt, by }); return []; }
+    return [{ venueId: v.id, level, trend: (((h >>> 16) % 3) - 1) as -1 | 0 | 1, updatedAt, source: kind === 3 ? 'live' : 'estimate' }];
   });
+  return bestLevels(levelsFromReports(reports, now), rest);
 }
 
 export function demoBackend(): Backend {
   const t0 = Date.now(), min = 60_000;
   const friend = (id: string, name: string, lat: number, lng: number, ago: number, hours: number): Friend => ({ id, name, hiddenFrom: false, live: true, until: t0 + hours * 60 * min, position: { lat, lng, at: t0 - ago * min } });
   const jordan = friend('jordan', 'Jordan', -27.45771, 153.03579, 1, 5);
-  let name: string | null = null;
+  let name: string | null = null, mine: Report[] = [];
   let live: MyLive = { on: false, span: 'tonight', until: null, since: null };
   let circle: Circle = { friends: [friend('sam', 'Sam', -27.45797, 153.03467, 1, 2), friend('priya', 'Priya', -27.45889, 153.03474, 2, 6), friend('alex', 'Alex', -27.45903, 153.03449, 38, 4)], requests: [{ id: 'jordan', name: 'Jordan' }], blocked: [] };
   const without = <T extends { id: string }>(l: T[], id: string) => l.filter(x => x.id !== id);
@@ -29,8 +34,8 @@ export function demoBackend(): Backend {
     mode: 'demo',
     me: async () => name,
     signUp: async n => { name = n; },
-    deleteAccount: async () => { name = null; live = { on: false, span: 'tonight', until: null, since: null }; circle = { friends: [], requests: [], blocked: [] }; },
-    levels: async () => demoLevels(Date.now()),
+    deleteAccount: async () => { name = null; mine = []; live = { on: false, span: 'tonight', until: null, since: null }; circle = { friends: [], requests: [], blocked: [] }; },
+    levels: async () => demoLevels(Date.now(), mine),
     // No real venue appears in a sample ad, because none has agreed to one.
     promos: async () => [
       { id: 'sample-list', slot: 'list', region: null, title: 'Your event here', line: 'A venue could promote tonight\'s event in this spot.', venueId: null },
@@ -45,6 +50,8 @@ export function demoBackend(): Backend {
       ];
     },
     countMe: async () => {},
+    // The sample version takes a report from anywhere, so it can be tried at home.
+    report: async (venueId, level) => { mine = [...mine.filter(r => r.venueId !== venueId), { venueId, level, at: Date.now(), by: 'me' }]; },
     circle: async () => circle,
     myLive: async () => (live.until && live.until < Date.now() ? (live = { ...live, on: false }) : live),
     goLive: async (span, until) => { live = { on: true, span, until, since: Date.now() }; },

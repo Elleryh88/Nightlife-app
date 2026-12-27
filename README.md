@@ -30,7 +30,8 @@ npm run typecheck
 ## Rules the code keeps
 
 - One glow per venue, at the venue's level. A quiet bar beside a packed club looks quiet.
-- `live` levels are measured. `estimate` levels are labelled as estimates everywhere.
+- `report` levels come from people at the venue tapping how busy it is. `src/lib/reports.ts` holds the rules: only from the venue, gone after 45 minutes, one count per person, and two people for "Packed".
+- `live` levels are counted from phones. `estimate` levels are labelled as estimates everywhere.
 - A level older than 45 minutes is treated as no data.
 - Crowd counting runs only while the app is open. Background location is only for friends, and only while the person is live.
 - Paid spots say "Promoted" and never change a level, a glow or the Busiest order.

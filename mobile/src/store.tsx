@@ -1,19 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { backend, type Circle, type Listing, type LiveLevel, type MyLive, type Promo } from '@/backend';
-import type { RegionId, TypeId } from '@/data/venues';
+import { backend, type Circle, type Level, type Listing, type LiveLevel, type MyLive, type Promo } from '@/backend';
+import { venueById, type RegionId, type TypeId } from '@/data/venues';
 import { askForLocation, locationAllowed, startSharing, stopSharing, whereAmI, type Spot } from '@/lib/location';
 import { tonightOnly } from '@/lib/listings';
+import { atVenue, STALE } from '@/lib/reports';
 import { nightKey, spanEnd, type Span } from '@/lib/time';
 
-const POLL = 30_000, STALE = 45 * 60_000;
+const POLL = 30_000;
 type Store = {
   ready: boolean; name: string | null; welcomed: boolean; askFriends: boolean; now: number; problem: boolean;
   located: boolean; me: Spot | null; levels: Map<string, LiveLevel>; promo(slot: Promo['slot']): Promo | undefined; listings: Listing[]; circle: Circle; live: MyLive; openOnly: boolean;
   types: TypeId[]; toggleType(t: TypeId | null): void; region: RegionId; setRegion(r: RegionId): void;
   focus: Focus | null; setFocus(f: Focus | null): void;
   finishWelcome(name: string): Promise<void>; answerFriends(): void; goLive(s: Span): Promise<void>; stopLive(): Promise<void>;
+  /** What I tapped at each venue. It clears when the report expires. */
+  mine: Map<string, Level>; canReport(venueId: string): boolean; report(venueId: string, level: Level): Promise<boolean>;
   act(f: () => Promise<unknown>): Promise<boolean>; deleteAccount(): Promise<void>;
 };
 export type Focus = { kind: 'venue' | 'friend' | 'me'; id: string; move?: boolean };
@@ -28,6 +31,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState<MyLive>({ on: false, span: 'tonight', until: null, since: null }), [openOnly, setOpenOnly] = useState(false);
   const [types, setTypes] = useState<TypeId[]>([]), [region, setRegion] = useState<RegionId>('bne'), [focus, setFocus] = useState<Focus | null>(null);
   const [promos, setPromos] = useState<Promo[]>([]), [all, setAll] = useState<Listing[]>([]), busy = useRef(false);
+  const [taps, setTaps] = useState<Record<string, { level: Level; at: number }>>({});
 
   const refresh = useCallback(async () => {
     if (busy.current) return;
@@ -81,6 +85,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ready, name, welcomed, now, problem, located, me, circle, live, openOnly, types, region, setRegion, focus, setFocus, act, answerFriends,
       // No location means no live levels, and an old level is treated as no level.
       levels: new Map(located ? raw.filter(l => now - l.updatedAt < STALE).map(l => [l.venueId, l]) : []),
+      mine: new Map(Object.entries(taps).filter(([, r]) => now - r.at < STALE).map(([id, r]) => [id, r.level])),
+      canReport: id => { const v = venueById.get(id); return !!v && (backend.mode === 'demo' || (!!me && atVenue(me, v))); },
+      async report(id, level) {
+        try {
+          await backend.report(id, level, me);
+          const at = Date.now();
+          setTaps(o => ({ ...o, [id]: { level, at } })); setNow(at);
+          await backend.levels().then(setRaw).catch(() => {}); // the report is in, so a failed refresh is not a failed report
+          return true;
+        } catch { return false; }
+      },
       promo: slot => promos.find(p => p.slot === slot && (!p.region || p.region === region)),
       listings: tonightOnly(all, region, now),
       askFriends: welcomed && !live.on && circle.friends.length > 0 && asked !== nightKey(now),
@@ -101,9 +116,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       async deleteAccount() {
         await stopSharing(); await backend.deleteAccount();
         await AsyncStorage.multiRemove(['welcomed', 'name', 'askedNight']);
-        setAsked(null); setName(null); setWelcomed(false);
+        setTaps({}); setAsked(null); setName(null); setWelcomed(false);
       },
     };
-  }, [ready, name, welcomed, now, problem, located, me, circle, live, openOnly, types, region, focus, act, asked, raw, promos, all]);
+  }, [ready, name, welcomed, now, problem, located, me, circle, live, openOnly, types, region, focus, act, asked, raw, promos, all, taps]);
   return <Ctx value={value}>{children}</Ctx>;
 }

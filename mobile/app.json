@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Tonight", "slug": "tonight", "scheme": "tonight", "version": "0.1.0", "orientation": "portrait", "icon": "./assets/icon.png", "userInterfaceStyle": "dark", "backgroundColor": "#14212C",
+    "name": "Tonight", "slug": "tonight", "scheme": "tonight", "version": "0.2.0", "orientation": "portrait", "icon": "./assets/icon.png", "userInterfaceStyle": "dark", "backgroundColor": "#14212C",
     "ios": { "bundleIdentifier": "app.tonight.preview", "supportsTablet": false },
-    "android": { "package": "app.tonight.preview", "adaptiveIcon": { "backgroundColor": "#14212C", "foregroundImage": "./assets/android-icon-foreground.png" } },
+    "android": { "package": "app.tonight.preview", "versionCode": 2, "adaptiveIcon": { "backgroundColor": "#14212C", "foregroundImage": "./assets/android-icon-foreground.png" } },
     "web": { "bundler": "metro", "output": "single", "favicon": "./assets/favicon.png" },
     "plugins": [
       "expo-router", "expo-font",

@@ -7,7 +7,8 @@ import { Button, Card, openSettings, Page, T } from '@/ui/kit';
 const RULES = [
   ['Only crowds glow', 'The heat map never shows people, only how busy a venue is.'],
   ['Friends only, when you say so', "People you accept see your exact spot while you're live. Nobody else can."],
-  ['20 people or nothing', 'Smaller groups never show, and we never give exact numbers.'],
+  ['Reports stay anonymous', 'When you tap how busy a venue is, nobody sees it was you.'],
+  ['20 phones or nothing', 'Phone locations only count toward a level once 20 people are there. We never give exact numbers.'],
   ['Venues only', 'For the heat map we keep which venue you\'re at, never your exact spot. Home and the street are ignored.'],
   ['Gone by morning', 'Everything the heat map collected is deleted at 6 am.'],
   ['Ads never change the map', "Paid spots say Promoted. They can't make a venue look busier."],
