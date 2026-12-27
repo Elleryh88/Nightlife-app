@@ -2,11 +2,11 @@ import type { RegionId } from '@/data/venues';
 import type { Span } from '@/lib/time';
 
 export type Level = 1 | 2 | 3 | 4;
-/** 'report' is what people at the venue tapped. 'live' is counted from phones there. 'estimate' comes from a data provider and must be labelled as one. */
-export type Source = 'report' | 'live' | 'estimate';
+/** 'report' is what customers at the venue tapped. 'venue' is only the venue's own word, and must be labelled as that. 'live' is counted from phones there. 'estimate' comes from a data provider and must be labelled as one. */
+export type Source = 'report' | 'venue' | 'live' | 'estimate';
 export type LiveLevel = { venueId: string; level: Level; trend: -1 | 0 | 1 | null; updatedAt: number; source: Source };
 /** One tap on "How busy is it?". `by` only stops one person counting twice. It is never shown to anyone. */
-export type Report = { venueId: string; level: Level; at: number; by: string };
+export type Report = { venueId: string; level: Level; at: number; by: string; from: 'customer' | 'venue' };
 /** A paid spot. It never changes a venue's level, its glow or its place in the list. */
 export type Promo = { id: string; slot: 'list' | 'map'; region: RegionId | null; title: string; line: string; venueId: string | null };
 export type Person = { id: string; name: string };

@@ -16,7 +16,8 @@ export function demoLevels(now: number, mine: Report[] = []): LiveLevel[] {
     const roll = (h >>> 8) % 100;
     const level = fixed ?? ((roll < 34 ? 1 : roll < 64 ? 2 : roll < 87 ? 3 : 4) as Level);
     const updatedAt = now - (1 + ((h >>> 20) % 14)) * 60_000, kind = fixed ? 0 : h % 5;
-    if (kind < 3) { for (const by of ['a', 'b']) reports.push({ venueId: v.id, level, at: updatedAt, by }); return []; }
+    if (kind === 2 && level < 4) { reports.push({ venueId: v.id, level, at: updatedAt, by: 'staff', from: 'venue' }); return []; }
+    if (kind < 3) { for (const by of ['a', 'b']) reports.push({ venueId: v.id, level, at: updatedAt, by, from: 'customer' }); return []; }
     return [{ venueId: v.id, level, trend: (((h >>> 16) % 3) - 1) as -1 | 0 | 1, updatedAt, source: kind === 3 ? 'live' : 'estimate' }];
   });
   return bestLevels(levelsFromReports(reports, now), rest);
@@ -51,7 +52,7 @@ export function demoBackend(): Backend {
     },
     countMe: async () => {},
     // The sample version takes a report from anywhere, so it can be tried at home.
-    report: async (venueId, level) => { mine = [...mine.filter(r => r.venueId !== venueId), { venueId, level, at: Date.now(), by: 'me' }]; },
+    report: async (venueId, level) => { mine = [...mine.filter(r => r.venueId !== venueId), { venueId, level, at: Date.now(), by: 'me', from: 'customer' }]; },
     circle: async () => circle,
     myLive: async () => (live.until && live.until < Date.now() ? (live = { ...live, on: false }) : live),
     goLive: async (span, until) => { live = { on: true, span, until, since: Date.now() }; },

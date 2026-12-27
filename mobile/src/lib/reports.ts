@@ -8,6 +8,7 @@ const RECENT = 15 * 60_000;
  * One level per venue from everyone's taps. Each person counts once, with their latest tap.
  * It takes the middle answer, not the average, so one joker can't drag a venue up or down,
  * and newer taps weigh more. Its time is the newest tap that agrees, so an outvoted tap never makes it look fresh. "Packed" needs two people, because it is the one that sends a crowd.
+ * A venue gains from looking busy, so its own taps count only until a customer reports, and never show Packed.
  */
 export function levelsFromReports(reports: Report[], now: number): LiveLevel[] {
   const venues = new Map<string, Map<string, Report>>();
@@ -18,10 +19,11 @@ export function levelsFromReports(reports: Report[], now: number): LiveLevel[] {
     venues.set(r.venueId, people);
   }
   return [...venues].map(([venueId, people]) => {
-    const all = [...people.values()], level = middle(all, now);
+    const everyone = [...people.values()], customers = everyone.filter(r => r.from === 'customer');
+    const all = customers.length ? customers : everyone, level = middle(all, now), packed = customers.filter(r => r.level === 4).length >= 2;
     const fresh = all.filter(r => now - r.at < RECENT), older = all.filter(r => now - r.at >= RECENT);
     const trend = fresh.length && older.length ? (Math.sign(middle(fresh, now) - middle(older, now)) as -1 | 0 | 1) : null;
-    return { venueId, level: level === 4 && all.filter(r => r.level === 4).length < 2 ? 3 : level, trend, updatedAt: Math.max(...all.filter(r => r.level === level).map(r => r.at)), source: 'report' };
+    return { venueId, level: level === 4 && !packed ? 3 : level, trend, updatedAt: Math.max(...all.filter(r => r.level === level).map(r => r.at)), source: customers.length ? 'report' : 'venue' };
   });
 }
 function middle(reports: Report[], now: number): Level {
@@ -32,9 +34,9 @@ function middle(reports: Report[], now: number): Level {
   return sorted[sorted.length - 1].level;
 }
 
-/** What people in the room say beats a phone count, and both beat an estimate. */
+/** Customers in the room beat a phone count, which beats the venue's own word, which beats an estimate. */
 export function bestLevels(...sources: LiveLevel[][]): LiveLevel[] {
-  const rank = { report: 0, live: 1, estimate: 2 }, best = new Map<string, LiveLevel>();
+  const rank = { report: 0, live: 1, venue: 2, estimate: 3 }, best = new Map<string, LiveLevel>();
   for (const l of sources.flat()) { const b = best.get(l.venueId); if (!b || rank[l.source] < rank[b.source]) best.set(l.venueId, l); }
   return [...best.values()];
 }

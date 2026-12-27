@@ -28,7 +28,7 @@ export default function Busiest() {
       renderItem={({ item: { v, l } }) => (
         <Pressable accessibilityRole="button" onPress={() => router.push(`/venue/${v.id}`)} style={({ pressed }) => ({ marginHorizontal: 20, paddingVertical: 13, borderBottomWidth: 1, borderColor: '#263B4A', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 14, opacity: pressed ? 0.6 : 1 })}>
           <View style={{ flex: 1 }}><Text style={{ fontFamily: font.bold, fontSize: 17, color: color.text }}>{v.name}</Text><T as="small">{v.area}</T></View>
-          <View style={{ alignItems: 'flex-end' }}><Text style={{ fontFamily: font.bold, fontSize: 15, color: LEVELS[l.level].color }}>{LEVELS[l.level].name}</Text><T as="small">{l.source === 'estimate' ? 'Estimate' : `${l.source === 'live' ? 'Live' : 'Reported'}, ${ago(l.updatedAt, now)}`}</T></View>
+          <View style={{ alignItems: 'flex-end' }}><Text style={{ fontFamily: font.bold, fontSize: 15, color: LEVELS[l.level].color }}>{LEVELS[l.level].name}</Text><T as="small">{l.source === 'estimate' ? 'Estimate' : `${{ live: 'Live', report: 'Reported', venue: 'Venue says' }[l.source]}, ${ago(l.updatedAt, now)}`}</T></View>
         </Pressable>)} />
   );
 }

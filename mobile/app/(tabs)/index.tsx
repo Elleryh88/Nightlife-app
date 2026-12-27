@@ -81,7 +81,7 @@ export default function MapScreen() {
           <Card>
             <View style={s.row}><View style={{ flex: 1 }}><T as="h2">{venue.name}</T><T as="small">{typeText(venue)}</T></View>{close}</View>
             <View style={s.row}>
-              <View style={{ flex: 1 }}><Text style={{ fontFamily: font.head, fontSize: 20, color: LEVELS[l?.level ?? 0].color }}>{LEVELS[l?.level ?? 0].name}</Text><T as="small">{l ? `${{ report: 'Reported', live: 'Live, updated', estimate: 'Estimate, updated' }[l.source]} ${ago(l.updatedAt, now)}` : st.located ? 'Nobody has reported yet' : 'Turn on location to see live levels'}</T></View>
+              <View style={{ flex: 1 }}><Text style={{ fontFamily: font.head, fontSize: 20, color: LEVELS[l?.level ?? 0].color }}>{LEVELS[l?.level ?? 0].name}</Text><T as="small">{l ? `${{ report: 'Reported', venue: 'Reported by the venue', live: 'Live, updated', estimate: 'Estimate, updated' }[l.source]} ${ago(l.updatedAt, now)}` : st.located ? 'Nobody has reported yet' : 'Turn on location to see live levels'}</T></View>
               <Button small label="See venue" onPress={() => router.push(`/venue/${venue.id}`)} />
             </View>
           </Card>

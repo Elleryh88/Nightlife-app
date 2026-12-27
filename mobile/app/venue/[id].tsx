@@ -17,7 +17,8 @@ export default function VenueScreen() {
       {!located ? <LocationOff /> : (
         <Card>
           <Text style={{ fontFamily: font.head, fontSize: 36, lineHeight: 42, color: LEVELS[l?.level ?? 0].color }}>{LEVELS[l?.level ?? 0].name}</Text>
-          {l?.source === 'report' && <T>Reported from the venue, {ago(l.updatedAt, now)}</T>}
+          {l?.source === 'report' && <T>Reported by people here, {ago(l.updatedAt, now)}</T>}
+          {l?.source === 'venue' && <T>Reported by the venue, {ago(l.updatedAt, now)}. No customers have reported yet.</T>}
           {l?.source === 'live' && <T>Live from phones here, updated {ago(l.updatedAt, now)}</T>}
           {l && l.source !== 'estimate' && l.trend !== null && <T as="small">{['Winding down', 'Holding steady', 'Filling up'][l.trend + 1]}</T>}
           {l?.source === 'estimate' && <T>This is an estimate, not a count. It changes as soon as someone here reports how busy it is.</T>}

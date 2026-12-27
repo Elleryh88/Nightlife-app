@@ -33,12 +33,18 @@ describe('heat', () => {
 });
 
 describe('reports', () => {
-  const now = at(2, 22), tap = (by: string, level: Level, mins = 0): Report => ({ venueId: 'v', by, level, at: now - mins * 60_000 });
+  const now = at(2, 22), tap = (by: string, level: Level, mins = 0): Report => ({ venueId: 'v', by, level, at: now - mins * 60_000, from: 'customer' });
   const level = (...r: Report[]) => levelsFromReports(r, now)[0]?.level;
   it('shows one person\'s report, but needs two for Packed', () => {
     expect(level(tap('a', 1))).toBe(1);
     expect(level(tap('a', 4))).toBe(3);
     expect(level(tap('a', 4), tap('b', 4, 10))).toBe(4);
+  });
+  it('never lets a venue talk itself up', () => {
+    const staff = (by: string, l: Level): Report => ({ ...tap(by, l), from: 'venue' });
+    expect(levelsFromReports([staff('s', 4), staff('t', 4)], now)[0]).toMatchObject({ level: 3, source: 'venue' });
+    expect(level(staff('s', 4), tap('a', 4))).toBe(3);
+    expect(levelsFromReports([staff('s', 4), staff('t', 4), tap('a', 1, 20)], now)[0]).toMatchObject({ level: 1, source: 'report' });
   });
   it('is dated by the newest tap that agrees with it', () => {
     expect(levelsFromReports([tap('a', 4, 14), tap('b', 4, 14), tap('c', 1)], now)[0]).toMatchObject({ level: 4, updatedAt: now - 14 * 60_000 });
