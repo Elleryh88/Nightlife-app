@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Tonight", "slug": "tonight", "scheme": "tonight", "version": "0.1.0", "orientation": "portrait", "icon": "./assets/icon.png", "userInterfaceStyle": "dark", "backgroundColor": "#14212C",
+    "ios": { "bundleIdentifier": "app.tonight.preview", "supportsTablet": false },
+    "android": { "package": "app.tonight.preview", "adaptiveIcon": { "backgroundColor": "#14212C", "foregroundImage": "./assets/android-icon-foreground.png" } },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router", "expo-font",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "backgroundColor": "#14212C", "imageWidth": 160 }],
+      ["expo-location", {
+        "locationWhenInUsePermission": "Shows venues near you and counts you in a venue's crowd while the app is open.",
+        "locationAlwaysAndWhenInUsePermission": "Keeps friends updated on your spot while you're live, even with your phone locked.",
+        "locationAlwaysPermission": "Keeps friends updated on your spot while you're live, even with your phone locked.",
+        "motionUsagePermission": false, "isIosBackgroundLocationEnabled": true, "isAndroidBackgroundLocationEnabled": true, "isAndroidForegroundServiceEnabled": true
+      }],
+      ["expo-camera", { "cameraPermission": "Scans a friend's code to add them.", "microphonePermission": false, "recordAudioAndroid": false }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
