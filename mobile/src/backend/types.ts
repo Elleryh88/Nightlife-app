@@ -2,9 +2,11 @@ import type { RegionId } from '@/data/venues';
 import type { Span } from '@/lib/time';
 
 export type Level = 1 | 2 | 3 | 4;
-/** 'live' is measured from people using the app. 'estimate' comes from a data provider and must be labelled as one. */
-export type Source = 'live' | 'estimate';
-export type LiveLevel = { venueId: string; level: Level; trend: -1 | 0 | 1; updatedAt: number; source: Source };
+/** 'report' is what customers at the venue tapped. 'venue' is only the venue's own word, and must be labelled as that. 'live' is counted from phones there. 'estimate' comes from a data provider and must be labelled as one. */
+export type Source = 'report' | 'venue' | 'live' | 'estimate';
+export type LiveLevel = { venueId: string; level: Level; trend: -1 | 0 | 1 | null; updatedAt: number; source: Source };
+/** One tap on "How busy is it?". `by` only stops one person counting twice. It is never shown to anyone. */
+export type Report = { venueId: string; level: Level; at: number; by: string; from: 'customer' | 'venue' };
 /** A paid spot. It never changes a venue's level, its glow or its place in the list. */
 export type Promo = { id: string; slot: 'list' | 'map'; region: RegionId | null; title: string; line: string; venueId: string | null };
 export type Person = { id: string; name: string };
@@ -29,6 +31,8 @@ export interface Backend {
   listings(): Promise<Listing[]>;
   /** Counts this phone toward the crowd of the venue it is in. Only called while the app is open. */
   countMe(lat: number, lng: number, accuracy: number): Promise<void>;
+  /** The source must check the spot is at the venue, and replace this person's earlier report there. */
+  report(venueId: string, level: Level, spot: { lat: number; lng: number; accuracy: number } | null): Promise<void>;
   circle(): Promise<Circle>;
   myLive(): Promise<MyLive>;
   goLive(span: Span, until: number | null): Promise<void>;
